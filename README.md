@@ -1,5 +1,9 @@
 # ShadowHunt Pro
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-2dffa0.svg)](LICENSE) · **Free and open source.** Play at https://jeeveshpatil.github.io/skills-github-pages/ ·
+[Android APK](https://github.com/jeeveshpatil/skills-github-pages/releases/download/android-latest/ShadowHuntPro.apk) ·
+[Host your own copy for free](docs/SELF_HOSTING.md) · [Contribute](CONTRIBUTING.md) · [Report a vulnerability](SECURITY.md)
+
 Real-world multiplayer GPS manhunt — an installable PWA (Android, iOS, desktop). Hunters close in on
 server-generated, blurred location pings while a shrinking zone forces Shadows to move.
 
