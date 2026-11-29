@@ -9,6 +9,8 @@ import { SafetyGate } from './components/SafetyGate';
 import AuthPage from './pages/Auth';
 import SetupPage from './pages/Setup';
 import Home from './pages/Home';
+import BackendDown from './pages/BackendDown';
+import { useBackendHealth } from './hooks/useBackendHealth';
 
 const Play = lazy(() => import('./pages/Play'));
 const Create = lazy(() => import('./pages/Create'));
@@ -24,6 +26,7 @@ const Maps = lazy(() => import('./pages/Maps'));
 export default function App() {
   const { session, profile, loading } = useAuth();
   const navigate = useNavigate();
+  const health = useBackendHealth();
   useEffect(() => {
     void initNative(navigate, async (url) => {
       // magic-link callback: tokens arrive in the fragment (implicit) or as ?code= (PKCE)
@@ -35,6 +38,7 @@ export default function App() {
     });
   }, [navigate]);
   if (!isConfigured) return <SetupPage />;
+  if (health.state === 'down') return <BackendDown onRetry={health.retry} retrying={false} />;
   if (loading) return <div className="h-full grid place-items-center"><Spinner label="Establishing uplink" /></div>;
   if (!session) return <AuthPage />;
   if (!profile) return <div className="h-full grid place-items-center"><Spinner label="Loading agent profile" /></div>;

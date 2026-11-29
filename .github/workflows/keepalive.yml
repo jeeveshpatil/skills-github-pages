@@ -1,0 +1,36 @@
+# Keeps the free backend alive for the long term:
+#  1. Pings Supabase twice a day so the free project is never paused for inactivity (Supabase pauses
+#     free projects after ~7 days without requests).
+#  2. Re-enables this workflow every run: GitHub disables scheduled workflows in repos with no commits
+#     for 60 days, which would silently stop step 1.
+#  3. If the ping fails (project paused/deleted), the run fails and GitHub emails the repo owner so
+#     they can press "Restore project" in the Supabase dashboard.
+name: Keep backend alive
+on:
+  schedule:
+    - cron: '17 6,18 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stay enabled (GitHub's 60-day inactivity rule)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/keepalive.yml/enable" || true
+      - name: Ping Supabase
+        run: |
+          set -a; . ./.env.production; set +a
+          for i in 1 2 3; do
+            if curl -fsS -m 30 -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/ping" \
+                 -H "apikey: $VITE_SUPABASE_ANON_KEY" -H "Content-Type: application/json" -d '{}'; then
+              echo; echo "Backend is up."; exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::Supabase did not answer. If the project was paused, open https://supabase.com/dashboard and press 'Restore project'."
+          exit 1
