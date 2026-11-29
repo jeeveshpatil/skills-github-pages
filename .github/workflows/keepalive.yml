@@ -25,12 +25,14 @@ jobs:
       - name: Ping Supabase
         run: |
           set -a; . ./.env.production; set +a
+          # Any answer from PostgREST (200 from ping(), or 401/404 if the ping migration isn't applied yet)
+          # proves the database is awake and counts as activity. Only no answer / 5xx / 540 (paused) fails.
           for i in 1 2 3; do
-            if curl -fsS -m 30 -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/ping" \
-                 -H "apikey: $VITE_SUPABASE_ANON_KEY" -H "Content-Type: application/json" -d '{}'; then
-              echo; echo "Backend is up."; exit 0
-            fi
+            code=$(curl -s -m 30 -o /tmp/r.txt -w '%{http_code}' -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/ping" \
+                     -H "apikey: $VITE_SUPABASE_ANON_KEY" -H "Content-Type: application/json" -d '{}' || echo 000)
+            echo "attempt $i: HTTP $code $(head -c 200 /tmp/r.txt 2>/dev/null)"
+            case "$code" in 2??|401|403|404) echo "Backend is up."; exit 0 ;; esac
             sleep 20
           done
-          echo "::error::Supabase did not answer. If the project was paused, open https://supabase.com/dashboard and press 'Restore project'."
+          echo "::error::Supabase did not answer (HTTP $code). If the project was paused, open https://supabase.com/dashboard and press 'Restore project'."
           exit 1
